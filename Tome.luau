@@ -348,6 +348,13 @@ const DEFAULT_WARNINGS: boolean = Static.Warnings
 const DEFAULT_TAGGING: boolean = Static.Tagging
 const DEFAULT_USE_PARENT_METAPROPS: boolean = Static.UseParentMetaprops
 
+-- creating the variables to stop the new solver from crying.
+-- will be removed once the solver is refined.
+const blankTagRemovedConnection: RBXScriptConnection?,
+	blankParent: Tome?,
+	blankName: string?,
+	blankTomeTag: string? = nil, nil, nil, nil
+
 --[[
 	
 	@constructor Tome.new()
@@ -376,12 +383,6 @@ function Tome.new(metaprops: Types.Metaprops?) : Tome
 	const SPAWN_DESTROY: boolean? = metaprops and metaprops.SpawnDestroy
 	const USE_PARENT_METAPROPS: boolean? = metaprops and metaprops.UseParentMetaprops
 	
-	-- creating the variables to stop the new solver from crying.
-	-- will be removed once the solver is refined.
-	const tagRemovedConnection: RBXScriptConnection?,
-	parent: Tome?,
-	name: string? = nil, nil, nil
-	
 	return setmetatable({
 		__fastAdd = if type(FAST_ADD) == "boolean" then FAST_ADD else DEFAULT_FAST_ADD,
 		__spawnDestroy = if type(SPAWN_DESTROY) == "boolean" then SPAWN_DESTROY else DEFAULT_SPAWN_DESTROY,
@@ -390,11 +391,89 @@ function Tome.new(metaprops: Types.Metaprops?) : Tome
 		__pages = {},
 		__objects = {},
 		__destroying = false,
-		__name = name,
-		__parent = parent,
+		__name = blankName,
+		__parent = blankParent,
 		__useParentMetaprops = if type(USE_PARENT_METAPROPS) == "boolean" then USE_PARENT_METAPROPS else DEFAULT_USE_PARENT_METAPROPS,
-		__tomeTag = (TAGGING and HttpService:GenerateGUID(false)) or nil,
-		__tagRemovedConnection = tagRemovedConnection,
+		__tomeTag = TAGGING and HttpService:GenerateGUID(false) or nil,
+		__tagRemovedConnection = blankTagRemovedConnection,
+		__destroyCallbacks = {},
+	}, Tome)
+end
+
+--[[
+	
+	@constructor Tome.default()
+	@return Tome
+	
+	Constructs and returns a new Tome using the Static file's parameters
+	It's optimal for faster instantiation
+	
+	Example(s):
+	```luau
+	const Tome = require("../Path/To/Tome")
+	const newTome = Tome.default()
+	
+	-- add a cube to the new Tome
+	newTome:Add(workspace.Cube)
+	
+	-- destroys the Tome as well as the cube
+	newTome:Destroy()
+	```
+	
+]]
+function Tome.default() : Tome
+	return setmetatable({
+		__fastAdd = DEFAULT_FAST_ADD,
+		__spawnDestroy = DEFAULT_SPAWN_DESTROY,
+		__warnings = DEFAULT_WARNINGS,
+		__tagging = DEFAULT_TAGGING,
+		__pages = {},
+		__objects = {},
+		__destroying = false,
+		__name = blankName,
+		__parent = blankParent,
+		__useParentMetaprops = DEFAULT_USE_PARENT_METAPROPS,
+		__tomeTag = DEFAULT_TAGGING and HttpService:GenerateGUID(false) or nil,
+		__tagRemovedConnection = blankTagRemovedConnection,
+		__destroyCallbacks = {},
+	}, Tome)
+end
+
+--[[
+	
+	@constructor Tome.fast()
+	@return Tome
+	
+	Constructs and returns a new Tome using the fastest parameters
+	Removes all features for the best performance
+	
+	Example(s):
+	```luau
+	const Tome = require("../Path/To/Tome")
+	const newTome = Tome.fast()
+	
+	-- add a cube to the new Tome
+	newTome:Add(workspace.Cube)
+	
+	-- destroys the Tome as well as the cube
+	newTome:Destroy()
+	```
+	
+]]
+function Tome.fast() : Tome
+	return setmetatable({
+		__fastAdd = true,
+		__spawnDestroy = true,
+		__warnings = true,
+		__tagging = false,
+		__pages = {},
+		__objects = {},
+		__destroying = false,
+		__name = blankName,
+		__parent = blankParent,
+		__useParentMetaprops = true,
+		__tomeTag = blankTomeTag,
+		__tagRemovedConnection = blankTagRemovedConnection,
 		__destroyCallbacks = {},
 	}, Tome)
 end
@@ -444,8 +523,8 @@ end
 --[[
 	
 	@param index number
-	@param hash {Entry}
-	@param indexMap {[any]: number}
+	@param hash { Entry }
+	@param indexMap { [any]: number }
 	@return void
 	
 	Moves the entry at index upward in the heap until it reaches
@@ -481,8 +560,8 @@ end
 --[[
 	
 	@param index number
-	@param hash {Entry}
-	@param indexMap {[any]: number}
+	@param hash { Entry }
+	@param indexMap { [any]: number }
 	@return void
 	
 	Moves the entry at index downward in the heap until both of its
@@ -687,7 +766,7 @@ const GROUP_METAMETHODS: GroupMetamethods = {
 }
 
 export type Group<Tuple> = typeof(
-	setmetatable({} :: {Tuple}, GROUP_METAMETHODS)
+	setmetatable({} :: { Tuple }, GROUP_METAMETHODS)
 )
 
 --[[
@@ -912,7 +991,7 @@ function Tome.__connectTagRemoved(self: Tome) : ()
 	const function instanceRemoved(instance: Instance) : ()
 		self.__objects[instance] = nil
 		
-		const objectExists: {Instance} = CollectionService:GetTagged(tag)
+		const objectExists: { Instance } = CollectionService:GetTagged(tag)
 		if #objectExists == 0 then
 			self:__disconnectTagRemovedConnection()
 		end
@@ -1095,7 +1174,7 @@ Tome.Extend = Tome.AddPage
 ]]
 function Tome.__findPage(self: Tome, pageToFind: Tome) : (Tome?, Tome?)
 	-- TODO: Fix type issues once the new solver gets released
-	const subPages: {any} = {}
+	const subPages: { any } = {}
 	
 	for name: string, page: any in self.__pages do
 		if page == pageToFind then
@@ -1477,8 +1556,8 @@ const function validateObject(object: any, tome: Tome) : ()
 	end
 	
 	-- not reusing 'objectType' for strict type compliancy
-	if typeof(object) == "Instance" and not object:IsA("Tween") and tome.__tagging then
-		if not object:IsDescendantOf(game) then
+	if typeof(object) == "Instance" and not (object :: any):IsA("Tween") and tome.__tagging then
+		if not (object :: any):IsDescendantOf(game) then
 			throwError([[
 				Attempted to add an already destroyed object to the Tome. If you are adding an Instance that hasn't been parented yet
 				This error will persist. Consider turning off Tagging via Tome.new({ Tagging = false }) or setting it to false globally:
@@ -1491,7 +1570,7 @@ const function validateObject(object: any, tome: Tome) : ()
 		-- this code will need to be updated to comply
 		const tomeTag: string? = tome:GetTag()
 		if tomeTag then
-			object:AddTag(tomeTag)
+			(object :: any):AddTag(tomeTag)
 		end
 		
 		tome:__connectTagRemoved()
@@ -1791,8 +1870,8 @@ end
 --[[
 	
 	@within Tome
-	@param objectsArray<{any}>
-	@return objectsArray<{any}>
+	@param objectsArray<{ any }>
+	@return objectsArray<{ any }>
 	
 	Iterates over the provided objects and adds them to the Tome.
 	
@@ -1803,7 +1882,7 @@ end
 	const Tome = require("../Path/To/Tome")
 	const newTome = Tome.new()
 	
-	const objectsToAdd = {workspace.Apple, workspace.Banana, workspace.Pear}
+	const objectsToAdd = { workspace.Apple, workspace.Banana, workspace.Pear }
 	
 	-- adds the apple, banana and pear to the Tome
 	const returnedObjects = newTome:AddFromArray(fruits)
@@ -1834,7 +1913,7 @@ function Tome.AddFromArray<objectsArray>(self: Tome, objectsArray: objectsArray)
 		end
 	end
 	
-	return objectsArray
+	return objectsArray :: any
 end
 
 --[[
@@ -1970,8 +2049,8 @@ end
 --[[
 	
 	@within Tome
-	@param objectsArray<{any}>
-	@return objectsArray<{any}>
+	@param objectsArray<{ any }>
+	@return objectsArray<{ any }>
 	
 	New: The type of the parsed array will remain, meaning type annotations
 	will now be present even after internal addition.
@@ -1986,7 +2065,7 @@ end
 	const Tome = require("../Path/To/Tome")
 	const newTome = Tome.new()
 	
-	const objects = {workspace.Apple, workspace.Banana, workspace.Pear}
+	const objects = { workspace.Apple, workspace.Banana, workspace.Pear }
 	
 	-- adds the apple, banana and pear
 	newTome:AddFromArray(objects)
@@ -2010,7 +2089,7 @@ function Tome.RemoveFromArray<objectsArray>(self: Tome, objectsArray: objectsArr
 		self:Remove(object)
 	end
 	
-	return objectsArray
+	return objectsArray :: any
 end
 
 --[[
@@ -2047,9 +2126,7 @@ function Tome.RemoveObjectsWithTag(self: Tome, tag: string) : ()
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "remove objects with tag"))
 	end
 	
-	const objectsWithTag: {any} = self:GetObjectsWithTag(tag)
-	
-	self:RemoveFromArray(objectsWithTag)
+	self:RemoveFromArray(self:GetObjectsWithTag(tag))
 end
 
 --[[
@@ -2090,9 +2167,7 @@ function Tome.RemoveObjectsOfType(self: Tome, typeName: string) : ()
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "remove objects of class"))
 	end
 	
-	const objectsOfType: {any} = self:GetObjectsOfType(typeName)
-	
-	self:RemoveFromArray(objectsOfType)
+	self:RemoveFromArray(self:GetObjectsOfType(typeName))
 end
 
 --[[
@@ -2601,7 +2676,7 @@ end
 
 	@within Tome
 	@param ...any
-	@return () -> (), {Attachment}
+	@return () -> (), { Attachment }
 	
 	Takes in tuple object arguments which are then passed through self:Attach(object)
 	each result added to an array. After iteration, a clean up function and *attachment* array will be returned
@@ -2655,7 +2730,7 @@ end
 	const newTome = Tome.new()
 	
 	-- use the variable to get the attachments
-	const cleanUpAttachments: () -> (), attachments: {any} = newTome:AttachTuple(workspace.Cube, workspace.Cube2)
+	const cleanUpAttachments: () -> (), attachments: { Attachment } = newTome:AttachTuple(workspace.Cube, workspace.Cube2)
 	
 	newTome:Add(function()
 		print("Either cube, or cube2 was destroyed!")
@@ -2668,8 +2743,8 @@ end
 	```
 	
 ]]
-function Tome.AttachTuple(self: Tome, ...: any) : (() -> (), {Attachment})
-	const attachments: {Attachment} = self:Table({})
+function Tome.AttachTuple(self: Tome, ...: any) : (() -> (), { Attachment })
+	const attachments: { Attachment } = self:Table({})
 	
 	for index: number, object: any in {...} do
 		const attachment: Attachment? = self:Attach(object)
@@ -2681,9 +2756,9 @@ function Tome.AttachTuple(self: Tome, ...: any) : (() -> (), {Attachment})
 	end
 	
 	return function()
-		for index: number, attachment: Attachment in attachments do
+		for index: number, attachment: any in attachments do
 			if type(attachment) == "function" then
-				attachment()
+				(attachment :: any)()
 			elseif typeof(attachment) == "RBXScriptConnection" or (type(attachment) == "table" and attachment.Connected and attachment.Disconnect) then
 				if attachment.Connected then
 					(attachment :: any):Disconnect()
@@ -2731,8 +2806,7 @@ function Tome.DestroyObjectsWithTag(self: Tome, tag: string) : ()
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, string.format("destroy objects with tag: %s", tag)))
 	end
 	
-	const collectedObjects: {Instance} = self:GetObjectsWithTag(tag)
-	for index: number, object: Instance in collectedObjects do
+	for index: number, object: Instance in self:GetObjectsWithTag(tag) do
 		self:DestroyObject(object)
 	end
 end
@@ -2770,8 +2844,7 @@ function Tome.DestroyObjectsOfType(self: Tome, typeName: string) : ()
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, string.format("destroy objects of class: %s", typeName)))
 	end
 	
-	const collectedObjects: {any} = self:GetObjectsOfType(typeName)
-	for index: number, object: any in collectedObjects do
+	for index: number, object: any in self:GetObjectsOfType(typeName) do
 		self:DestroyObject(object)
 	end
 end
@@ -2796,7 +2869,7 @@ end
 	end)
 
 	newTome:HookRunServiceSignal("Stepped", function(timeElapsed: number, deltaTime: number)
-		print(`[Stepped]: Time elapsed: {timeElapsed} Time spent: {deltaTime}`)
+		print(`[Stepped]: Time elapsed: { timeElapsed } Time spent: { deltaTime }`)
 	end)
 	```
 
@@ -3134,12 +3207,12 @@ Tome.Has = Tome.Contains
 	```
 	
 ]]
-function Tome.Signal(self: Tome) : Signal.Signal
+function Tome.Signal(self: Tome) : Signal.Signal<...any>
 	if self:IsDestroying() then
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "construct a Signal"))
 	end
 	
-	const signal: Signal.Signal = Signal.new()
+	const signal: Signal.Signal<...any> = Signal.new()
 	
 	self.__objects[signal] = Signal.Destroy
 	
@@ -3457,7 +3530,7 @@ end
 	
 	@within Tome
 	@param typeName string
-	@return {any}
+	@return { any }
 
 	Returns all the objects that match the provided type.
 
@@ -3490,11 +3563,11 @@ end
 	```
 	
 ]]
-function Tome.GetObjectsOfType(self: Tome, typeName: string) : {any}
+function Tome.GetObjectsOfType(self: Tome, typeName: string) : { any }
 	assert(type(typeName) == "string", "Expected argument #1 'typeName' to be a string type.")
 	
-	const objects: {[any]: DestroyMethod} = self.__objects
-	const collectedObjects: {any} = {}
+	const objects: { [any]: DestroyMethod } = self.__objects
+	const collectedObjects: { any } = {}
 	
 	for object: any in objects do
 		const objectType: string = realTypeOf(object)
@@ -3514,7 +3587,7 @@ end
 	
 	@within Tome
 	@param tag string
-	@return {Instance}
+	@return { Instance }
 	
 	Returns all the objects that have the provided tag. Generally this is only called
 	internally, but may prove to be useful in certain cases.
@@ -3530,18 +3603,18 @@ end
 	const ourTag: string = newTome:GetTag()
 	workspace.Cube:AddTag(ourTag)
 
-	print(newTome:GetObjectsWithTag(ourTag)) -> {Instance(Part, REF)}
+	print(newTome:GetObjectsWithTag(ourTag)) -> { Instance(Part, REF) }
 	```
 
 ]]
-function Tome.GetObjectsWithTag(self: Tome, tag: string) : {Instance}
+function Tome.GetObjectsWithTag(self: Tome, tag: string) : { Instance }
 	assert(type(tag) == "string", "Expected argument #1 'tag' to be a string type.")
 	
 	const objects: {[any]: DestroyMethod} = self.__objects
-	const collectedObjects: {Instance} = {}
+	const collectedObjects: { Instance } = {}
 	
 	for object: any in objects do
-		if typeof(object) == "Instance" and object:HasTag(tag) then
+		if typeof(object) == "Instance" and (object :: any):HasTag(tag) then
 			table.insert(collectedObjects, object)
 		end
 	end
@@ -4000,7 +4073,7 @@ end
 ]]
 function Tome.__iter(self: Tome) : () -> (any, DestroyMethod)
 	local currentObject: any = nil
-	const objects: {[any]: DestroyMethod} = self.__objects
+	const objects: { [any]: DestroyMethod } = self.__objects
 	
 	return function()
 		currentObject = next(objects, currentObject)

@@ -1,10 +1,10 @@
 --!strict
 
-const SignalTypes: boolean = require("./Signal/Types")
+const Signal = require("./Signal/Signal")
 const Symbol = require("./Symbol/Symbol")
 
 export type DestroyMethod = (
-	(object: any) -> ()
+	(object: any) -> (...any)
 ) |
 (
 	"Destroy" |
@@ -15,7 +15,7 @@ export type DestroyMethod = (
 | {[any]: any}
 | Symbol.Symbol
 
-export type Attachment = RBXScriptConnection | SignalTypes.Connection | () -> ()
+export type Attachment = RBXScriptConnection | Signal.Connection<> | () -> ()
 
 export type Promise = {
 	getStatus: (self: Promise) -> string,
@@ -23,7 +23,7 @@ export type Promise = {
 	cancel: (self: Promise) -> (),
 }
 
-export type RunServiceSignalName = "RenderStepped"
+export type RunServiceSignalName =  "RenderStepped"
 | "Heartbeat"
 | "PostSimulation"
 | "PreAnimation"
@@ -102,10 +102,10 @@ export type Tome = {
 	Construct: (self: Tome, class: any, ...any) -> any,
 	Duplicate: (self: Tome) -> Tome,
 	Clone: (self: Tome, object: any, extendFunctionName: string?) -> any,
-	Instance: (self: Tome, instanceName: string, properties: {[string]: any}?, destroyMethod: DestroyMethod?) -> any,
+	Instance: (self: Tome, instanceName: string, properties: { [string]: any }?, destroyMethod: DestroyMethod?) -> any,
 	FromExisting: (self: Tome, instance: Instance, destroyMethod: DestroyMethod?) -> any,
 	Attach: (self: Tome, object: any) -> () -> (),
-	AttachTuple: (self: Tome, ...any) -> (() -> (), {Attachment}),
+	AttachTuple: (self: Tome, ...any) -> (() -> (), { Attachment }),
 	
 	HookRunServiceSignal: (self: Tome, signalName: RunServiceSignalName, listener: (deltaTime: number) -> () | (time: number, deltaTime: number) -> ()) -> RBXScriptConnection,
 	BindRenderStepped: (self: Tome, name: string, renderPriority: number?, listener: (deltaTime: number) -> ()) -> any,
@@ -154,8 +154,8 @@ export type Tome = {
 	
 	GetParent: (self: Tome) -> Tome?,
 	GetObjects: (self: Tome) -> {[any]: any},
-	GetObjectsOfType: (self: Tome, typeName: string) -> {any},
-	GetObjectsWithTag: (self: Tome, tag: string) -> {any},
+	GetObjectsOfType: (self: Tome, typeName: string) -> { any },
+	GetObjectsWithTag: (self: Tome, tag: string) -> { any },
 	
 	Count: (self: Tome) -> number,
 	

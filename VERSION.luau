@@ -103,14 +103,16 @@ end
 
 do
 	local checkedAlready: boolean = false
-
+	
+	const warnFunction: any = warn
+	
 	function VERSION.checkForNewVersion(printFunction: any) : ()
 		if checkedAlready then
 			return
 		end
 		checkedAlready = true
 		
-		(printFunction or warn)(VERSION.getVersionFormat())
+		(printFunction or warnFunction)(VERSION.getVersionFormat())
 	end
 end
 
