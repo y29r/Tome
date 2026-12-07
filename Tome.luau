@@ -273,7 +273,7 @@ export type RenderStepBinding = {
 
 export type CallableRenderStepBinding = typeof(
 	setmetatable({} :: RenderStepBinding, {} :: {
-		__call: (self: any) -> (),
+		__call: (self: RenderStepBinding) -> (),
 	})
 )
 
@@ -294,7 +294,7 @@ const TOME_IS_DESTROYING_ERROR_MESSAGE: "Attempted to '%s' while the current Tom
 	= "Attempted to '%s' while the current Tome is in the middle of being destroyed."
 
 -- extension method names for classes that may be invoked on when calling Tome:Clone
-const EXTENSION_METHOD_NAMES: {string} = { "clone", "Clone", "extend", "Extend" }
+const EXTENSION_METHOD_NAMES: { string } = { "clone", "Clone", "extend", "Extend" }
 
 const Signal = require("./Signal/Signal")
 
@@ -316,44 +316,34 @@ Tome.Guess = GuessType
 
 Tome.VERSION = require("./VERSION")
 
--- TODO: Find a better way to keep method docs while getting better types
-export type Tome = typeof(
-	setmetatable(
-		{} :: InternalTome,
-		Tome
-	)
-)
-
 export type InternalTome = {
-	__fastAdd: boolean,
-	__spawnDestroy: boolean,
-	__warnings: boolean,
-	__tagging: boolean,
+	read fastAdd: boolean,
+	read spawnDestroy: boolean,
+	read warnings: boolean,
+	read tagging: boolean,
 	
-	__pages: {[string]: Tome},
-	__objects: {[any]: DestroyMethod},
+	read pages: { [string]: Tome },
+	objects: { [any]: DestroyMethod },
 	
-	__destroying: boolean,
-	__name: string?,
-	__parent: Tome?,
-	__tomeTag: string?,
-	__useParentMetaprops: boolean,
-	__tagRemovedConnection: RBXScriptConnection?,
-	__destroyCallbacks: {[number]: OnDestroyCallbackData},
+	destroying: boolean,
+	name: string?,
+	parent: Tome?,
+	tomeTag: string?,
+	
+	read useParentMetaprops: boolean,
+	tagRemovedConnection: RBXScriptConnection?,
+	
+	read destroyCallbacks: { [number]: OnDestroyCallbackData },
 }
+
+-- TODO: Find a better way to keep method docs while getting better types
+export type Tome = setmetatable<InternalTome, typeof(Tome)>
 
 const DEFAULT_SPAWN_DESTROY: boolean = Static.SpawnDestroy
 const DEFAULT_FAST_ADD: boolean = Static.FastAdd
 const DEFAULT_WARNINGS: boolean = Static.Warnings
 const DEFAULT_TAGGING: boolean = Static.Tagging
 const DEFAULT_USE_PARENT_METAPROPS: boolean = Static.UseParentMetaprops
-
--- creating the variables to stop the new solver from crying.
--- will be removed once the solver is refined.
-const blankTagRemovedConnection: RBXScriptConnection?,
-	blankParent: Tome?,
-	blankName: string?,
-	blankTomeTag: string? = nil, nil, nil, nil
 
 --[[
 	
@@ -384,19 +374,16 @@ function Tome.new(metaprops: Types.Metaprops?) : Tome
 	const USE_PARENT_METAPROPS: boolean? = metaprops and metaprops.UseParentMetaprops
 	
 	return setmetatable({
-		__fastAdd = if type(FAST_ADD) == "boolean" then FAST_ADD else DEFAULT_FAST_ADD,
-		__spawnDestroy = if type(SPAWN_DESTROY) == "boolean" then SPAWN_DESTROY else DEFAULT_SPAWN_DESTROY,
-		__warnings = if type(WARNINGS) == "boolean" then WARNINGS else DEFAULT_WARNINGS,
-		__tagging = if type(TAGGING) == "boolean" then TAGGING else DEFAULT_TAGGING,
-		__pages = {},
-		__objects = {},
-		__destroying = false,
-		__name = blankName,
-		__parent = blankParent,
-		__useParentMetaprops = if type(USE_PARENT_METAPROPS) == "boolean" then USE_PARENT_METAPROPS else DEFAULT_USE_PARENT_METAPROPS,
-		__tomeTag = TAGGING and HttpService:GenerateGUID(false) or nil,
-		__tagRemovedConnection = blankTagRemovedConnection,
-		__destroyCallbacks = {},
+		fastAdd = if type(FAST_ADD) == "boolean" then FAST_ADD else DEFAULT_FAST_ADD,
+		spawnDestroy = if type(SPAWN_DESTROY) == "boolean" then SPAWN_DESTROY else DEFAULT_SPAWN_DESTROY,
+		warnings = if type(WARNINGS) == "boolean" then WARNINGS else DEFAULT_WARNINGS,
+		tagging = if type(TAGGING) == "boolean" then TAGGING else DEFAULT_TAGGING,
+		pages = {},
+		objects = {},
+		destroying = false,
+		useParentMetaprops = if type(USE_PARENT_METAPROPS) == "boolean" then USE_PARENT_METAPROPS else DEFAULT_USE_PARENT_METAPROPS,
+		tomeTag = TAGGING and HttpService:GenerateGUID(false) or nil,
+		destroyCallbacks = {},
 	}, Tome)
 end
 
@@ -423,19 +410,16 @@ end
 ]]
 function Tome.default() : Tome
 	return setmetatable({
-		__fastAdd = DEFAULT_FAST_ADD,
-		__spawnDestroy = DEFAULT_SPAWN_DESTROY,
-		__warnings = DEFAULT_WARNINGS,
-		__tagging = DEFAULT_TAGGING,
-		__pages = {},
-		__objects = {},
-		__destroying = false,
-		__name = blankName,
-		__parent = blankParent,
-		__useParentMetaprops = DEFAULT_USE_PARENT_METAPROPS,
-		__tomeTag = DEFAULT_TAGGING and HttpService:GenerateGUID(false) or nil,
-		__tagRemovedConnection = blankTagRemovedConnection,
-		__destroyCallbacks = {},
+		fastAdd = DEFAULT_FAST_ADD,
+		spawnDestroy = DEFAULT_SPAWN_DESTROY,
+		warnings = DEFAULT_WARNINGS,
+		tagging = DEFAULT_TAGGING,
+		pages = {},
+		objects = {},
+		destroying = false,
+		useParentMetaprops = DEFAULT_USE_PARENT_METAPROPS,
+		tomeTag = DEFAULT_TAGGING and HttpService:GenerateGUID(false) or nil,
+		destroyCallbacks = {},
 	}, Tome)
 end
 
@@ -462,19 +446,15 @@ end
 ]]
 function Tome.fast() : Tome
 	return setmetatable({
-		__fastAdd = true,
-		__spawnDestroy = true,
-		__warnings = true,
-		__tagging = false,
-		__pages = {},
-		__objects = {},
-		__destroying = false,
-		__name = blankName,
-		__parent = blankParent,
-		__useParentMetaprops = true,
-		__tomeTag = blankTomeTag,
-		__tagRemovedConnection = blankTagRemovedConnection,
-		__destroyCallbacks = {},
+		fastAdd = true,
+		spawnDestroy = true,
+		warnings = true,
+		tagging = false,
+		pages = {},
+		objects = {},
+		destroying = false,
+		useParentMetaprops = true,
+		destroyCallbacks = {},
 	}, Tome)
 end
 
@@ -950,7 +930,7 @@ function Tome.SetTag(self: Tome, tag: string?) : Tome
 		return self
 	end
 	
-	self.__tomeTag = tag
+	self.tomeTag = tag
 	
 	return self
 end
@@ -965,7 +945,7 @@ end
 	
 ]]
 function Tome.GetTag(self: Tome) : string?
-	return self.__tomeTag
+	return self.tomeTag
 end
 
 --[[
@@ -978,7 +958,7 @@ end
 	
 ]]
 function Tome.__connectTagRemoved(self: Tome) : ()
-	const tagRemovedConnection: RBXScriptConnection? = self.__tagRemovedConnection
+	const tagRemovedConnection: RBXScriptConnection? = self.tagRemovedConnection
 	if tagRemovedConnection and tagRemovedConnection.Connected then
 		return
 	end
@@ -989,7 +969,7 @@ function Tome.__connectTagRemoved(self: Tome) : ()
 	end
 	
 	const function instanceRemoved(instance: Instance) : ()
-		self.__objects[instance] = nil
+		self.objects[instance] = nil
 		
 		const objectExists: { Instance } = CollectionService:GetTagged(tag)
 		if #objectExists == 0 then
@@ -997,7 +977,7 @@ function Tome.__connectTagRemoved(self: Tome) : ()
 		end
 	end
 	
-	self.__tagRemovedConnection = CollectionService:GetInstanceRemovedSignal(tag):Connect(instanceRemoved)
+	self.tagRemovedConnection = CollectionService:GetInstanceRemovedSignal(tag):Connect(instanceRemoved)
 end
 
 --[[
@@ -1010,11 +990,11 @@ end
 	
 ]]
 function Tome.__disconnectTagRemovedConnection(self: Tome) : ()
-	const tagRemovedConnection: RBXScriptConnection? = self.__tagRemovedConnection
+	const tagRemovedConnection: RBXScriptConnection? = self.tagRemovedConnection
 	if tagRemovedConnection and tagRemovedConnection.Connected then
 		tagRemovedConnection:Disconnect()
 		
-		self.__tagRemovedConnection = nil
+		self.tagRemovedConnection = nil
 	end
 end
 
@@ -1034,7 +1014,7 @@ end
 function Tome.Rename(self: Tome, name: string?) : Tome
 	assert(type(name) == "string" or name == nil, "Expected argument #1 'name' to be a string type, or nil.")
 	
-	self.__name = name
+	self.name = name
 	
 	return self
 end
@@ -1058,7 +1038,7 @@ end
 	
 ]]
 function Tome.GetName(self: Tome) : string?
-	return self.__name
+	return self.name
 end
 
 --[[
@@ -1124,18 +1104,18 @@ function Tome.AddPage(self: Tome, name: string?, metaprops: Types.Metaprops?) : 
 	
 	const keyNameToUse: string = name or HttpService:GenerateGUID(false)
 	
-	const page: Tome? = self.__pages[keyNameToUse]
+	const page: Tome? = self.pages[keyNameToUse]
 	if page then
 		throwError("Attempted to add a Page that already exists with the given name.")
 	end
 	
 	local newMetaprops: Metaprops = {}
-	if not metaprops and self.__useParentMetaprops then
-		const FAST_ADD: boolean = self.__fastAdd
-		const SPAWN_DESTROY: boolean = self.__spawnDestroy
-		const WARNINGS: boolean = self.__warnings
-		const TAGGING: boolean = self.__tagging
-		const USE_PARENT_METAPROPS: boolean = self.__useParentMetaprops
+	if not metaprops and self.useParentMetaprops then
+		const FAST_ADD: boolean = self.fastAdd
+		const SPAWN_DESTROY: boolean = self.spawnDestroy
+		const WARNINGS: boolean = self.warnings
+		const TAGGING: boolean = self.tagging
+		const USE_PARENT_METAPROPS: boolean = self.useParentMetaprops
 		
 		const constructedMetaprops: Metaprops = {
 			FastAdd = FAST_ADD,
@@ -1150,9 +1130,9 @@ function Tome.AddPage(self: Tome, name: string?, metaprops: Types.Metaprops?) : 
 	
 	const newPage: Tome = Tome.new(newMetaprops)
 	newPage:Rename(name)
-	newPage.__parent = self
+	newPage.parent = self
 	
-	self.__pages[keyNameToUse] = newPage
+	self.pages[keyNameToUse] = newPage
 	
 	return newPage
 end
@@ -1176,7 +1156,7 @@ function Tome.__findPage(self: Tome, pageToFind: Tome) : (Tome?, Tome?)
 	-- TODO: Fix type issues once the new solver gets released
 	const subPages: { any } = {}
 	
-	for name: string, page: any in self.__pages do
+	for name: string, page: any in self.pages do
 		if page == pageToFind then
 			return page, self
 		end
@@ -1214,7 +1194,7 @@ end
 	
 ]]
 function Tome.GetParent(self: Tome) : Tome?
-	return self.__parent
+	return self.parent
 end
 
 --[[
@@ -1228,10 +1208,10 @@ end
 	
 ]]
 function Tome.__getLastParent(self: Tome) : Tome?
-	local latestParent: Tome? = self.__parent
+	local latestParent: Tome? = self.parent
 	
 	while latestParent do
-		const parent: Tome? = latestParent.__parent
+		const parent: Tome? = latestParent.parent
 		if not parent then
 			return latestParent
 		end
@@ -1292,19 +1272,19 @@ function Tome.RipPage(self: Tome, nameOrPage: string | Tome) : Tome
 		
 		page:Destroy()
 		
-		const pageName: string? = page.__name
+		const pageName: string? = page.name
 		if pageName then
-			parentPage.__pages[pageName] = nil
+			parentPage.pages[pageName] = nil
 		end
 		
 		return self
 	elseif nameOrPageType == "string" then
-		const page: Tome? = self.__pages[nameOrPage :: string]
+		const page: Tome? = self.pages[nameOrPage :: string]
 		if not page then
 			return throwError("Attempted to rip a Page that doesn't exist. Profiled using a string")
 		end
 		
-		self.__pages[nameOrPage :: string] = nil
+		self.pages[nameOrPage :: string] = nil
 		
 		page:Destroy()
 		
@@ -1339,7 +1319,7 @@ end
 function Tome.RipPages(self: Tome) : ()
 	self:DestroyAllPages()
 	
-	table.clear(self.__pages)
+	table.clear(self.pages)
 end
 
 --[[
@@ -1370,7 +1350,7 @@ end
 function Tome.GetPage(self: Tome, name: string) : Tome?
 	assert(type(name) == "string", "Expected argument #1 'name' to be a string type.")
 	
-	return self.__pages[name]
+	return self.pages[name]
 end
 
 --[[
@@ -1420,22 +1400,22 @@ function Tome.Parent(self: Tome, newTome: Tome?) : Tome
 		throwError("Cannot add the current Tome to the newTome because the new Tome is in the middle of being destroyed.", "Ensure the new Tome is not destroying with Tome:IsDestroying.")
 	end
 	
-	const name: string? = self.__name
+	const name: string? = self.name
 	if not name then
 		return self
 	end
 	
-	const parent: Tome? = self.__parent
+	const parent: Tome? = self.parent
 	if parent then
-		self.__parent = nil
+		self.parent = nil
 		
-		parent.__pages[name] = nil
+		parent.pages[name] = nil
 	end
 	
 	if newTome then
-		newTome.__pages[name] = self
+		newTome.pages[name] = self
 		
-		self.__parent = newTome
+		self.parent = newTome
 	end
 	
 	return self
@@ -1519,7 +1499,7 @@ function Tome.Move<object>(self: Tome, object: object, otherTome: Tome) : object
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "move object to another Tome"))
 	end
 	
-	const destroyMethod: DestroyMethod? = self.__objects[object]
+	const destroyMethod: DestroyMethod? = self.objects[object]
 	if not destroyMethod then
 		return object
 	end
@@ -1556,7 +1536,7 @@ const function validateObject(object: any, tome: Tome) : ()
 	end
 	
 	-- not reusing 'objectType' for strict type compliancy
-	if typeof(object) == "Instance" and not (object :: any):IsA("Tween") and tome.__tagging then
+	if typeof(object) == "Instance" and not (object :: any):IsA("Tween") and tome.tagging then
 		if not (object :: any):IsDescendantOf(game) then
 			throwError([[
 				Attempted to add an already destroyed object to the Tome. If you are adding an Instance that hasn't been parented yet
@@ -1652,11 +1632,11 @@ function Tome.Add<object>(self: Tome, object: object, destroyMethod: Types.Destr
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "add an object"))
 	end
 	
-	if not self.__fastAdd then
+	if not self.fastAdd then
 		validateObject(object, self)
 	end
 	
-	self.__objects[object] = destroyMethod or getDestroyMethodForObject(object)
+	self.objects[object] = destroyMethod or getDestroyMethodForObject(object)
 	
 	return object
 end
@@ -1694,18 +1674,18 @@ function Tome.AddFromDictionary(self: Tome, dictionary: ObjectDictionary) : Obje
 	
 	assert(type(dictionary) == "table", "Expected argument #1 'dictionary' to be a table type.")
 	
-	const FAST_ADD: boolean = self.__fastAdd
+	const FAST_ADD: boolean = self.fastAdd
 	
 	if FAST_ADD then
 		for object: any, destroyMethod: DestroyMethod in dictionary do
 			validateObject(object, self)
 			
-			self.__objects[object] = destroyMethod == GuessType
+			self.objects[object] = destroyMethod == GuessType
 				and getDestroyMethodForObject(object) or destroyMethod
 		end
 	else
 		for object: any, destroyMethod: DestroyMethod in dictionary do
-			self.__objects[object] = destroyMethod == GuessType
+			self.objects[object] = destroyMethod == GuessType
 				and getDestroyMethodForObject(object) or destroyMethod
 		end
 	end
@@ -1784,14 +1764,14 @@ function Tome.AddWithMiddleware<object>(
 	
 	const function destroyWithMiddleware(object: object) : ()
 		const success: boolean, result: unknown = pcall(middleware, object)
-		if not success and self.__warnings then
+		if not success and self.warnings then
 			warn(string.format(MIDDLEWARE_WARNING_TEMPLATE, result))
 		end
 		
 		destroyObject(object, destroyMethod or getDestroyMethodForObject(object))
 	end
 	
-	self.__objects[object] = synchronous and destroyWithMiddleware or function(object: object)
+	self.objects[object] = synchronous and destroyWithMiddleware or function(object: object)
 		task.spawn(destroyWithMiddleware, object)
 	end
 	
@@ -1813,7 +1793,7 @@ end
 	
 ]]
 function Tome.FastAdd<object>(self: Tome, object: object, destroyMethod: Types.DestroyMethod?) : object
-	self.__objects[object] = destroyMethod or getDestroyMethodForObject(object)
+	self.objects[object] = destroyMethod or getDestroyMethodForObject(object)
 	
 	return object
 end
@@ -1850,17 +1830,17 @@ function Tome.AddTuple<object...>(self: Tome, ...) : object...
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "add tuple objects to the Tome"))
 	end
 	
-	const FAST_ADD: boolean = self.__fastAdd
+	const FAST_ADD: boolean = self.fastAdd
 	
 	if FAST_ADD then
 		for index: number, object: any in {...} do
 			validateObject(object, self)
 			
-			self.__objects[object] = getDestroyMethodForObject(object)
+			self.objects[object] = getDestroyMethodForObject(object)
 		end
 	else
 		for index: number, object: any in {...} do
-			self.__objects[object] = getDestroyMethodForObject(object)
+			self.objects[object] = getDestroyMethodForObject(object)
 		end
 	end
 	
@@ -1899,17 +1879,17 @@ function Tome.AddFromArray<objectsArray>(self: Tome, objectsArray: objectsArray)
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "add objects from array"))
 	end
 	
-	const FAST_ADD: boolean = self.__fastAdd
+	const FAST_ADD: boolean = self.fastAdd
 	
 	if FAST_ADD then
 		for index: number, object: any in objectsArray :: any do
 			validateObject(object, self)
 			
-			self.__objects[object] = getDestroyMethodForObject(object)
+			self.objects[object] = getDestroyMethodForObject(object)
 		end
 	else
 		for index: number, object: any in objectsArray :: any do
-			self.__objects[object] = getDestroyMethodForObject(object)
+			self.objects[object] = getDestroyMethodForObject(object)
 		end
 	end
 	
@@ -1948,10 +1928,10 @@ function Tome.AddPromise(self: Tome, promise: Types.Promise) : Types.Promise -- 
 	const status: string = string.lower(typedPromise:getStatus())
 	if status == "started" then
 		typedPromise:finally(function()
-			self.__objects[typedPromise] = nil
+			self.objects[typedPromise] = nil
 		end)
 		
-		self.__objects[typedPromise] = "cancel"
+		self.objects[typedPromise] = "cancel"
 		
 		return typedPromise
 	end
@@ -2000,7 +1980,7 @@ function Tome.Remove<object>(self: Tome, object: object) : object
 		end
 	end
 	
-	self.__objects[object] = nil
+	self.objects[object] = nil
 	
 	return object
 end
@@ -2364,14 +2344,14 @@ function Tome.Duplicate(self: Tome) : Tome
 	end
 	
 	const duplicateTome: Tome = Tome.new({
-		FastAdd = self.__fastAdd,
-		SpawnDestroy = self.__spawnDestroy,
-		Warnings = self.__warnings,
-		Tagging = self.__tagging,
-		UseParentMetaprops = self.__useParentMetaprops,
+		FastAdd = self.fastAdd,
+		SpawnDestroy = self.spawnDestroy,
+		Warnings = self.warnings,
+		Tagging = self.tagging,
+		UseParentMetaprops = self.useParentMetaprops,
 	})
 	
-	duplicateTome.__objects = table.clone(self.__objects)
+	duplicateTome.objects = table.clone(self.objects)
 	
 	return duplicateTome
 end
@@ -2439,11 +2419,11 @@ function Tome.Clone(self: Tome, object: any, extendFunctionName: string?) : any
 		return throwError("Attempted to clone a table (most likely a class) however the table doesn't contain an extension/clone method.", "Ensure the provided class has en extension method. If it does, add it to the extension list at the top of the module.")
 	elseif objectType == "Instance" then
 		const clonedObject: any = object:Clone()
-		if not self.__fastAdd then
+		if not self.fastAdd then
 			validateObject(clonedObject, self :: Tome)
 		end
 		
-		self.__objects[clonedObject] = "Destroy"
+		self.objects[clonedObject] = "Destroy"
 		
 		return clonedObject
 	end
@@ -2519,7 +2499,7 @@ function Tome.Instance(self: Tome, instanceName: string, properties: {[string]: 
 	end
 	
 	const result: Instance = Instance.new(instanceName)
-	if not self.__fastAdd then
+	if not self.fastAdd then
 		validateObject(result, self)
 	end
 	
@@ -2528,7 +2508,7 @@ function Tome.Instance(self: Tome, instanceName: string, properties: {[string]: 
 			xpcall(function()
 				(result :: any)[property] = value
 			end, function(issue: string)
-				if not self.__warnings then
+				if not self.warnings then
 					return
 				end
 				
@@ -2537,7 +2517,7 @@ function Tome.Instance(self: Tome, instanceName: string, properties: {[string]: 
 		end
 	end
 	
-	self.__objects[result] = destroyMethod or "Destroy"
+	self.objects[result] = destroyMethod or "Destroy"
 	
 	return result
 end
@@ -2567,11 +2547,11 @@ function Tome.FromExisting(self: Tome, instance: Instance, destroyMethod: Destro
 	end
 	
 	const fromExisting: Instance = Instance.fromExisting(instance)
-	if not self.__fastAdd then
+	if not self.fastAdd then
 		validateObject(fromExisting, self)
 	end
 	
-	self.__objects[fromExisting] = destroyMethod or "Destroy"
+	self.objects[fromExisting] = destroyMethod or "Destroy"
 	
 	return fromExisting
 end
@@ -2887,7 +2867,7 @@ const RENDER_STEP_METAMETHODS = {
 	__call = function(self: RenderStepBinding)
 		RunService:UnbindFromRenderStep(self.name)
 		
-		self.owner.__objects[self] = nil
+		self.owner.objects[self] = nil
 	end
 }
 
@@ -2945,7 +2925,7 @@ function Tome.BindRenderStepped(self: Tome, name: string, renderPriority: number
 	
 	setmetatable(object, RENDER_STEP_METAMETHODS)
 	
-	self.__objects[object] = function(renderStepBinding: RenderStepBinding)
+	self.objects[object] = function(renderStepBinding: RenderStepBinding)
 		RunService:UnbindFromRenderStep(renderStepBinding.name)
 	end
 	
@@ -2982,11 +2962,11 @@ end
 function Tome.UnbindRenderStepped(self: Tome, name: string) : ()
 	assert(type(name) == "string", "Expected argument #1 'name' to be a string type.")
 	
-	for object: any in self.__objects do
+	for object: any in self.objects do
 		if getmetatable(object) == RENDER_STEP_METAMETHODS and object.name == name then
 			RunService:UnbindFromRenderStep(name)
 			
-			self.__objects[object] = nil
+			self.objects[object] = nil
 			
 			break
 		end
@@ -3031,7 +3011,7 @@ function Tome.Delay<vargs>(self: Tome, duration: number, listener: (...vargs) ->
 	
 	const delayedThread: thread = task.delay(duration, listener, ...)
 	
-	self.__objects[delayedThread] = ThreadType
+	self.objects[delayedThread] = ThreadType
 	
 	return delayedThread
 end
@@ -3079,7 +3059,7 @@ function Tome.Spawn<vargs>(self: Tome, listener: (...vargs) -> ...any, ...: varg
 	
 	const spawnedThread: thread = task.spawn(listener, ...)
 	
-	self.__objects[spawnedThread] = ThreadType
+	self.objects[spawnedThread] = ThreadType
 	
 	return spawnedThread
 end
@@ -3108,7 +3088,7 @@ function Tome.Defer<vargs>(self: Tome, listener: (...vargs) -> ...any, ...: varg
 	
 	const deferredThread: thread = task.defer(listener, ...)
 	
-	self.__objects[deferredThread] = ThreadType
+	self.objects[deferredThread] = ThreadType
 	
 	return deferredThread
 end
@@ -3141,7 +3121,7 @@ end
 function Tome.Yield(self: Tome, thread: thread?) : ()
 	const currentThread: thread = thread or coroutine.running()
 	
-	self.__objects[currentThread] = coroutine.resume
+	self.objects[currentThread] = coroutine.resume
 	
 	return coroutine.yield()
 end
@@ -3173,7 +3153,7 @@ end
 	
 ]]
 function Tome.Contains(self: Tome, object: any) : boolean
-	return self.__objects[object] ~= nil
+	return self.objects[object] ~= nil
 end
 
 -- an alias for Tome:Contains (backwards compatability)
@@ -3214,7 +3194,7 @@ function Tome.Signal(self: Tome) : Signal.Signal<...any>
 	
 	const signal: Signal.Signal<...any> = Signal.new()
 	
-	self.__objects[signal] = Signal.Destroy
+	self.objects[signal] = Signal.Destroy
 	
 	return signal
 end
@@ -3250,7 +3230,7 @@ function Tome.Table(self: Tome, existing: {[any]: any}?) : {[any]: any}
 	
 	const tableToUse: {[any]: any} = existing or {}
 	
-	self.__objects[tableToUse] = table.clear
+	self.objects[tableToUse] = table.clear
 	
 	return tableToUse
 end
@@ -3307,7 +3287,7 @@ function Tome.Tween(
 	
 	const tween: Tween = TweenService:Create(instance, tweenInfo, propertyTable)
 	
-	self.__objects[tween] = TweenType
+	self.objects[tween] = TweenType
 	
 	if metadata then
 		if metadata.RemoveOnComplete then
@@ -3316,7 +3296,7 @@ function Tome.Tween(
 					or playbackState == Enum.PlaybackState.Cancelled
 				
 				if tweenEnded then
-					self.__objects[tween] = nil
+					self.objects[tween] = nil
 				end
 			end
 			
@@ -3371,7 +3351,7 @@ function Tome.DestroyObject(self: Tome, object: any) : boolean
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "destroy object"))
 	end
 	
-	const objects: {[any]: DestroyMethod} = self.__objects
+	const objects: {[any]: DestroyMethod} = self.objects
 	const destroyMethod: DestroyMethod? = objects[object]
 	if not destroyMethod then
 		return false
@@ -3379,7 +3359,7 @@ function Tome.DestroyObject(self: Tome, object: any) : boolean
 	
 	objects[object] = nil
 	
-	if self.__spawnDestroy then
+	if self.spawnDestroy then
 		pcall(task.spawn, destroyObject, object, destroyMethod)
 	else
 		pcall(destroyObject, object, destroyMethod)
@@ -3451,7 +3431,7 @@ end
 	
 ]]
 function Tome.CanDestroy(self: Tome) : boolean
-	return not self.__destroying
+	return not self.destroying
 end
 
 --[[
@@ -3474,7 +3454,7 @@ end
 	
 ]]
 function Tome.IsDestroying(self: Tome) : boolean
-	return self.__destroying
+	return self.destroying
 end
 
 --[[
@@ -3496,7 +3476,7 @@ end
 	
 ]]
 function Tome.GetObjects(self: Tome) : {[any]: DestroyMethod}
-	return self.__objects
+	return self.objects
 end
 
 --[[
@@ -3519,7 +3499,7 @@ end
 function Tome.Count(self: Tome) : number
 	local count: number = 0
 	
-	for object: any in self.__objects do
+	for object: any in self.objects do
 		count += 1
 	end
 	
@@ -3566,7 +3546,7 @@ end
 function Tome.GetObjectsOfType(self: Tome, typeName: string) : { any }
 	assert(type(typeName) == "string", "Expected argument #1 'typeName' to be a string type.")
 	
-	const objects: { [any]: DestroyMethod } = self.__objects
+	const objects: { [any]: DestroyMethod } = self.objects
 	const collectedObjects: { any } = {}
 	
 	for object: any in objects do
@@ -3610,7 +3590,7 @@ end
 function Tome.GetObjectsWithTag(self: Tome, tag: string) : { Instance }
 	assert(type(tag) == "string", "Expected argument #1 'tag' to be a string type.")
 	
-	const objects: {[any]: DestroyMethod} = self.__objects
+	const objects: {[any]: DestroyMethod} = self.objects
 	const collectedObjects: { Instance } = {}
 	
 	for object: any in objects do
@@ -3654,10 +3634,10 @@ function Tome.DestroyAllObjects(self: Tome, __ignoreDestroyingProperty: boolean?
 		error(string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "destroy all objects"))
 	end
 	
-	const objects: {[any]: DestroyMethod} = self.__objects
+	const objects: {[any]: DestroyMethod} = self.objects
 	
-	const spawnDestroy: boolean = self.__spawnDestroy
-	const warnings: boolean = self.__warnings
+	const spawnDestroy: boolean = self.spawnDestroy
+	const warnings: boolean = self.warnings
 	
 	if spawnDestroy then
 		for object: any, destroyMethod: any in objects do
@@ -3714,7 +3694,7 @@ function Tome.DestroyAllPages(self: Tome, __ignoreDestroyingProperty: boolean?) 
 	end
 	
 	-- TODO: Fix type issue when new solver gets released
-	for pageName: string, page: any in self.__pages do
+	for pageName: string, page: any in self.pages do
 		page:Destroy()
 	end
 end
@@ -3856,12 +3836,12 @@ function Tome.OnDestroy(self: Tome, callback: (...any) -> (), onDestroyParams: O
 		},
 	}
 	
-	table.insert(self.__destroyCallbacks, destroyCallbackData)
+	table.insert(self.destroyCallbacks, destroyCallbackData)
 	
 	return function()
-		const index: number? = table.find(self.__destroyCallbacks, destroyCallbackData)
+		const index: number? = table.find(self.destroyCallbacks, destroyCallbackData)
 		if index then
-			table.remove(self.__destroyCallbacks, index)
+			table.remove(self.destroyCallbacks, index)
 		end
 	end
 end
@@ -3909,14 +3889,14 @@ do
 		]], string.format(TOME_IS_DESTROYING_ERROR_MESSAGE, "destroy the Tome")))
 		end
 		
-		self.__destroying = true
+		self.destroying = true
 		
 		self:DestroyAllObjects(true)
 		self:DestroyAllPages(true)
 		
-		self.__destroying = false
+		self.destroying = false
 		
-		for index: number, callbackData: OnDestroyCallbackData in self.__destroyCallbacks do
+		for index: number, callbackData: OnDestroyCallbackData in self.destroyCallbacks do
 			const callback: (...any) -> () = callbackData.callback
 			const onDestroyParams: OnDestroyParams = callbackData.OnDestroyParams
 			
@@ -3927,7 +3907,7 @@ do
 			end
 			
 			if onDestroyParams.RemoveOnDestroy then
-				table.remove(self.__destroyCallbacks, index)
+				table.remove(self.destroyCallbacks, index)
 			end
 		end
 	end
@@ -4038,7 +4018,7 @@ end
 function Tome.__len(self: Tome) : number
 	local count: number = 0
 	
-	for object: any in self.__objects do
+	for object: any in self.objects do
 		count += 1
 	end
 	
@@ -4073,7 +4053,7 @@ end
 ]]
 function Tome.__iter(self: Tome) : () -> (any, DestroyMethod)
 	local currentObject: any = nil
-	const objects: { [any]: DestroyMethod } = self.__objects
+	const objects: { [any]: DestroyMethod } = self.objects
 	
 	return function()
 		currentObject = next(objects, currentObject)
